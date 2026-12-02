@@ -35,6 +35,24 @@ O comando `npm run db:migrate` cria as tabelas e carrega os dados de demonstraç
 
 Deixa o terminal aberto e abre [http://127.0.0.1:3000/health](http://127.0.0.1:3000/health) no navegador. Se aparecer `{"status":"ok"}`, o backend arrancou.
 
+## Perfis e estados iniciais
+
+As migrações criam quatro perfis de utilizador e quatro estados para os pedidos.
+
+| Perfil | Função |
+| --- | --- |
+| Colaborador | Submete pedidos de acesso e acompanha os seus pedidos. |
+| Gestor | Aprova ou recusa os pedidos dos colaboradores que gere. |
+| IT | Trata os pedidos aprovados e marca-os como concluídos. |
+| Administrador | Gere os utilizadores e o catálogo de aplicações. |
+
+| Estado | Significado |
+| --- | --- |
+| Pendente | O pedido foi submetido e aguarda decisão do gestor. |
+| Aprovado | O gestor aprovou o pedido e este aguarda tratamento por IT. |
+| Recusado | O gestor recusou o pedido. |
+| Concluído | IT terminou o tratamento do pedido. |
+
 ## Contas de demonstração
 
 | Perfil | Username |
