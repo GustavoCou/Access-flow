@@ -14,7 +14,14 @@ async function api(path, method = "GET", body) {
     options.headers = { "Content-Type": "application/json" };
     options.body = JSON.stringify(body);
   }
-  const response = await fetch("/api/" + path, options);
+  let response;
+  try {
+    response = await fetch("http://mc.gushub.net:3000/api/" + path, options);
+  } catch {
+    throw new Error(location.protocol === "file:"
+      ? "O navegador não conseguiu contactar a API a partir deste ficheiro. Abra a interface no endereço disponibilizado pela equipa."
+      : "O navegador não conseguiu contactar a API. Verifique a ligação e se a API permite pedidos deste endereço.");
+  }
   const result = await response.json().catch(() => null);
   if (!response.ok || result === null) {
     const error = new Error(result?.error?.message || "A API está indisponível. Tente novamente.");

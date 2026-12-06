@@ -1,9 +1,0 @@
-name: accessflow-frontend
-services:
-  web:
-    image: nginx:stable-alpine
-    ports:
-      - "127.0.0.1:18081:80"
-    volumes:
-      - ./public:/usr/share/nginx/html:ro
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
