@@ -24,7 +24,29 @@ label,legend { font-size:1rem; font-weight:600; display:block; margin:1rem 0 .4r
 #notice.error { border-color:#a33229; color:#82261f; }
 article { margin:.75rem 0; overflow-wrap:anywhere; }
 article h2 { font-size:1.4rem; }
-.card-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; font-size:.875rem; font-weight:650; }
+.request { padding:.95rem 1.25rem; margin:.5rem 0; }
+.request-summary { display:grid; grid-template-columns:7rem minmax(0,1fr) 8rem 8rem; align-items:center; gap:1rem; }
+.request-summary h2 { margin:0; font-size:1.1rem; }
+.request-summary .meta,.request-summary strong,.request-detail,.decision-note,.field-hint { font-size:.9rem; }
+.request-summary time { text-align:end; }
+.request-summary .state { justify-self:start; }
+.request-detail,.decision-note,.request > .actions { margin-top:.65rem; }
+.request-detail summary { color:var(--accent); width:fit-content; cursor:pointer; padding:.25rem 0; }
+.request-detail p,.decision-note p { margin:.25rem 0 0; }
+.decision-note { padding:.55rem .8rem; border-inline-start:3px solid #a35431; background:#fff6ee; }
+.field-hint { color:#526560; display:block; margin:.25rem 0; }
+.field-error { color:#892d26; margin:.3rem 0; font-weight:600; }
+.field-error:empty { display:none; }
+.form-control[aria-invalid="true"] { border-color:#a33229; }
+.state[data-state="Pendente"] { background:#fff0c8; color:#614700; }
+.state[data-state="Rejeitado"] { background:#f9e3df; color:#762f24; }
+.state[data-state="Aprovado"] { background:#dfedf7; color:#234a66; }
+@media(max-width:720px) {
+  .request-summary { grid-template-columns:1fr auto; gap:.45rem; }
+  .request-name { grid-row:2; grid-column:1 / -1; }
+  .request-summary .state { grid-row:1; grid-column:2; }
+  .request-summary time { text-align:start; grid-column:1 / -1; }
+}
 .state { border-radius:2rem; background:#e4eee6; padding:.25rem .8rem; }
 .meta,.choice small { color:#526560; }
 .choice { display:grid; grid-template-columns:1.2rem 1fr; align-items:center; gap:0 .6rem; padding:.65rem .85rem; border:1px solid #c6d3cd; border-radius:.5rem; cursor:pointer; }

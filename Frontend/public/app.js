@@ -65,15 +65,28 @@ function page(title) {
 
 function requestCard(item) {
   const card = document.createElement("article");
-  const top = element("div", "", "card-top");
-  top.append(element("span", "Pedido #" + item.id),
-    element("span", item.estado.nome, "state"));
-  card.append(top, element("h2", item.aplicacoes.map(app => app.nome).join(", ")));
+  card.className = "request";
+  const top = element("div", "", "request-summary");
   const date = new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(item.createdAt));
-  card.append(element("p", item.colaborador.nome + " · " + date, "meta"),
-    element("p", item.motivoPedido));
+  const time = element("time", date, "meta");
+  time.dateTime = item.createdAt;
+  const name = element("div", "", "request-name");
+  name.append(element("h2", item.aplicacoes.map(app => app.nome).join(", ")));
+  if (role() !== "colaborador") name.append(element("span", item.colaborador.nome, "meta"));
+  const state = element("span", item.estado.nome, "state");
+  state.dataset.state = item.estado.nome;
+  top.append(element("strong", "Pedido #" + item.id), name, state, time);
+  card.append(top);
+  const details = document.createElement(role() === "gestor" ? "div" : "details");
+  details.className = "request-detail";
+  if (details.tagName === "DETAILS") details.append(element("summary", "Ver motivo do pedido"));
+  else details.append(element("strong", "Motivo do pedido"));
+  details.append(element("p", item.motivoPedido));
+  card.append(details);
   if (item.justificacao) {
-    card.append(element("strong", "Justificação da decisão"), element("p", item.justificacao));
+    const note = element("div", "", "decision-note");
+    note.append(element("strong", item.estado.nome === "Rejeitado" ? "Motivo da recusa" : "Justificação da decisão"), element("p", item.justificacao));
+    card.append(note);
   }
   const actions = element("div", "", "actions");
   if (role() === "gestor" && item.estado.nome === "Pendente") {
@@ -88,6 +101,7 @@ function requestCard(item) {
 }
 
 function confirmAction(card, actions, item, action) {
+  const trigger = document.activeElement;
   actions.hidden = true;
   const form = element("form", "", "decision");
   const isRefusal = action === "recusar";
@@ -96,7 +110,7 @@ function confirmAction(card, actions, item, action) {
   const cancel = control("Cancelar", () => {
     form.remove();
     actions.hidden = false;
-    actions.querySelector("button").focus();
+    (actions.contains(trigger) ? trigger : actions.querySelector("button")).focus();
   });
   const buttons = element("div", "", "actions");
   buttons.append(submit, cancel);
@@ -177,8 +191,19 @@ async function newRequest() {
       return;
     }
     const form = element("form", "", "surface");
+    form.noValidate = true;
     const apps = document.createElement("fieldset");
-    apps.append(element("legend", "Selecione uma ou mais aplicações"));
+    const selected = element("span", "0 selecionadas", "field-hint");
+    selected.setAttribute("role", "status");
+    const appError = element("p", "", "field-error");
+    appError.id = "application-error";
+    apps.setAttribute("aria-describedby", appError.id);
+    apps.append(element("legend", "Selecione uma ou mais aplicações"), selected, appError);
+    apps.onchange = () => {
+      const count = apps.querySelectorAll(":checked").length;
+      selected.textContent = count === 1 ? "1 selecionada" : count + " selecionadas";
+      if (count) appError.textContent = "";
+    };
     for (const app of data) {
       const label = element("label", "", "choice");
       const check = document.createElement("input");
@@ -196,15 +221,29 @@ async function newRequest() {
     reason.rows = 3;
     reason.required = true;
     reason.maxLength = 500;
+    const counter = element("small", "0 / 500 caracteres", "field-hint");
+    counter.id = "reason-count";
+    const reasonError = element("p", "", "field-error");
+    reasonError.id = "reason-error";
+    reason.setAttribute("aria-describedby", "reason-count reason-error");
+    reason.oninput = () => {
+      counter.textContent = reason.value.length + " / 500 caracteres";
+      if (reason.value.trim()) {
+        reasonError.textContent = "";
+        reason.removeAttribute("aria-invalid");
+      }
+    };
     const submit = element("button", "Submeter pedido", "btn btn-primary mt-3");
-    form.append(apps, label, reason, submit);
+    form.append(apps, label, reason, counter, reasonError, submit);
     byId("content").append(form);
     message("");
     form.onsubmit = async event => {
       event.preventDefault();
       const ids = new FormData(form).getAll("aplicacao");
+      appError.textContent = ids.length ? "" : "Selecione pelo menos uma aplicação.";
+      reasonError.textContent = reason.value.trim() ? "" : "Indique o motivo do pedido.";
+      reason.setAttribute("aria-invalid", String(!reason.value.trim()));
       if (!ids.length || !reason.value.trim()) {
-        message(!ids.length ? "Selecione pelo menos uma aplicação." : "Indique o motivo do pedido.", true);
         (!ids.length ? apps.querySelector("input") : reason).focus();
         return;
       }
