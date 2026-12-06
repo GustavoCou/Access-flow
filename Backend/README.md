@@ -57,11 +57,12 @@ As migrações criam quatro perfis de utilizador e quatro estados para os pedido
 
 | Perfil | Username |
 | --- | --- |
-| Colaborador | `demo.colaborador` |
-| Gestor | `demo.gestor` |
-| IT | `demo.it` |
-| Administrador | `demo.admin` |
+| Colaborador | `colaborador` |
+| Colaborador | `colaborador2` |
+| Gestor | `gestor` |
+| IT | `it` |
+| Administrador | `admin` |
 
-Palavra-passe das contas demo: `AccessFlowDemo2026`
+Palavra-passe das contas demo: `2026!`
 
-A conta `demo.gestor` é o gestor associado à conta `demo.colaborador`.
+A conta `gestor` é o gestor associado à conta `colaborador`.

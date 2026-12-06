@@ -72,7 +72,7 @@ export async function up(query: QueryInterface): Promise<void> {
     pedido_id: {
       type: DataTypes.BIGINT, allowNull: false,
       references: { model: 'pedido', key: 'id' },
-      onDelete: 'RESTRICT', onUpdate: 'CASCADE'
+      onDelete: 'CASCADE', onUpdate: 'CASCADE'
     }
   });
 

@@ -2,14 +2,15 @@ import { randomBytes, scryptSync } from 'node:crypto';
 import { QueryTypes, type QueryInterface } from 'sequelize';
 
 const colaboradores = [
-  { role: 'Gestor', nome: 'Gestor Demo', username: 'demo.gestor' },
-  { role: 'Colaborador', nome: 'Colaborador Demo', username: 'demo.colaborador' },
-  { role: 'IT', nome: 'IT Demo', username: 'demo.it' },
-  { role: 'Administrador', nome: 'Administrador Demo', username: 'demo.admin' }
+  { role: 'Gestor', nome: 'Gestor Demo', username: 'gestor' },
+  { role: 'Colaborador', nome: 'Colaborador Demo', username: 'colaborador' },
+  { role: 'Colaborador2', nome: 'Colaborador2 Demo', username: 'colaborador2' },
+  { role: 'IT', nome: 'IT Demo', username: 'it' },
+  { role: 'Administrador', nome: 'Administrador Demo', username: 'admin' }
 ];
 
 function palavraPasseDemo(): string {
-  const palavraPasse = 'AccessFlowDemo2026!';
+  const palavraPasse = '2026!';
   if (!palavraPasse) {
     throw new Error('Define DEMO_PASSWORD no .env do backend de desenvolvimento.');
   }
@@ -64,7 +65,7 @@ export async function up(query: QueryInterface): Promise<void> {
         nome,
         username,
         password: criarHash(palavraPasse),
-        gestor_id: role === 'Colaborador' ? gestorId : null,
+        gestor_id: role === 'Colaborador' || role === 'Colaborador2' ? gestorId : null,
         role_id: roles[0].id,
         ...datas
       }], { transaction });

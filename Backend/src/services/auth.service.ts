@@ -18,7 +18,7 @@ export async function login(username: string, password: string) {
   const calculado = await calcularHash(password, salt, esperado.length) as Buffer;
 
   if (!timingSafeEqual(calculado, esperado) || !colaborador || !hashGuardado) {
-    throw new HttpError(401, 'INVALID_CREDENTIALS', 'Username ou palavra-passe incorretos.');
+    throw new HttpError(401, 'INVALID_CREDENTIALS', 'Verifica o nome de utilizador e a palavra-passe.');
   }
 
   return colaborador.toJSON();

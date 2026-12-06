@@ -139,3 +139,41 @@ export function recusar(id: string, justificacao: string) {
 export function concluir(id: string) {
   return mudarEstado(id, estados.aprovado, estados.concluido, { completedAt: new Date() });
 }
+
+
+export async function apagar(id: string, colaboradorId: string): Promise<void> {
+  const utilizador = await Colaborador.findByPk(colaboradorId, {
+    attributes: ['id'],
+    include: [{ association: 'role', attributes: ['nome'] }]
+  });
+
+  if (!utilizador) {
+    throw new HttpError(
+      401,
+      'INVALID_PEDIDO_USER',
+      'Colaborador não reconhecido.'
+    );
+  }
+
+  const role = utilizador.role?.nome.trim().toLowerCase();
+
+  if (role !== 'administrador') {
+    throw new HttpError(
+      403,
+      'PEDIDO_ROLE_FORBIDDEN',
+      'Só o Administrador pode apagar pedidos.'
+    );
+  }
+
+  const pedido = await Pedido.findByPk(id);
+
+  if (!pedido) {
+    throw new HttpError(
+      404,
+      'PEDIDO_NOT_FOUND',
+      'Pedido não encontrado.'
+    );
+  }
+
+  await pedido.destroy();
+}

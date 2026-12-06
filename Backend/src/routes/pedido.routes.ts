@@ -8,3 +8,4 @@ pedidoRouter.post('/', pedidoController.criar);
 pedidoRouter.patch('/:id/validar', pedidoController.validar);
 pedidoRouter.patch('/:id/recusar', pedidoController.recusar);
 pedidoRouter.patch('/:id/concluir', pedidoController.concluir);
+pedidoRouter.delete('/:id', pedidoController.apagar);

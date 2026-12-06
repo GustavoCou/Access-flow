@@ -51,3 +51,13 @@ export async function recusar(req: Request, res: Response): Promise<void> {
 export async function concluir(req: Request, res: Response): Promise<void> {
   res.json(await pedidoService.concluir(id.parse(req.params.id)));
 }
+
+export async function apagar(req: Request, res: Response): Promise<void> {
+  const { colaboradorId } = z.object({
+    colaboradorId: id
+  }).parse(req.body);
+
+  await pedidoService.apagar(id.parse(req.params.id), colaboradorId);
+
+  res.status(204).send();
+}
