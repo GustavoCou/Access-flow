@@ -24,6 +24,13 @@ label,legend { font-size:1rem; font-weight:600; display:block; margin:1rem 0 .4r
 #notice.error { border-color:#a33229; color:#82261f; }
 article { margin:.75rem 0; overflow-wrap:anywhere; }
 article h2 { font-size:1.4rem; }
+.card-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; font-size:.875rem; font-weight:650; }
+.state { border-radius:2rem; background:#e4eee6; padding:.25rem .8rem; }
+.meta,.choice small { color:#526560; }
+.choice { display:grid; grid-template-columns:1.2rem 1fr; align-items:center; gap:0 .6rem; padding:.65rem .85rem; border:1px solid #c6d3cd; border-radius:.5rem; cursor:pointer; }
+.choice:has(:checked) { background:#ebf6ef; border-color:var(--accent); }
+.choice small { grid-column:2; font-weight:400; }
+.choice input { accent-color:var(--accent); }
 article p { white-space:pre-line; }
 main { padding-bottom:3rem; }
 fieldset { min-width:0; }

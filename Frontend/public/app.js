@@ -33,9 +33,130 @@ function control(text, handler, primary = false) {
   return button;
 }
 
-function renderDesk() {
-  byId("heading").textContent = "Área de trabalho";
+const headings = { colaborador: "Os meus pedidos", gestor: "Pedidos da equipa", it: "Pedidos a concluir" };
+let screen = 0;
+
+function element(tag, text, classes = "") {
+  const node = document.createElement(tag);
+  node.className = classes;
+  node.textContent = text;
+  return node;
+}
+
+function role() {
+  return account.role.nome.trim().toLowerCase();
+}
+
+function page(title) {
+  screen += 1;
+  byId("content").replaceChildren();
+  byId("commands").replaceChildren();
+  byId("heading").textContent = title;
   byId("heading").focus();
+  return screen;
+}
+
+function requestCard(item) {
+  const card = document.createElement("article");
+  const top = element("div", "", "card-top");
+  top.append(element("span", "Pedido #" + item.id),
+    element("span", item.estado.nome, "state"));
+  card.append(top, element("h2", item.aplicacoes.map(app => app.nome).join(", ")));
+  const date = new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(item.createdAt));
+  card.append(element("p", item.colaborador.nome + " · " + date, "meta"),
+    element("p", item.motivoPedido));
+  if (item.justificacao) {
+    card.append(element("strong", "Justificação da decisão"), element("p", item.justificacao));
+  }
+  return card;
+}
+
+async function renderDesk(feedback = "") {
+  const title = headings[role()];
+  const current = page(title || "Área de trabalho");
+  if (!title) {
+    message("A API não disponibiliza operações para este perfil.");
+    return;
+  }
+  byId("commands").append(control("Atualizar", () => renderDesk()));
+  if (role() === "colaborador") {
+    byId("commands").append(control("Novo pedido", newRequest, true));
+  }
+  message(feedback || "A carregar pedidos…");
+  try {
+    const { data } = await api("pedidos?colaboradorId=" + encodeURIComponent(account.id));
+    if (current !== screen) return;
+    byId("content").replaceChildren(...data.map(requestCard));
+    if (!data.length) byId("content").append(element("p", "Sem pedidos nesta lista.", "surface"));
+    message(feedback);
+  } catch (error) {
+    if (current === screen) message([feedback, error.message].filter(Boolean).join(" "), true);
+  }
+}
+
+async function newRequest() {
+  const current = page("Novo pedido");
+  const back = control("Voltar aos pedidos", () => renderDesk());
+  byId("commands").append(back);
+  message("A carregar aplicações…");
+  try {
+    const { data } = await api("aplicacoes");
+    if (current !== screen) return;
+    if (!data.length) {
+      message("O catálogo está vazio.");
+      return;
+    }
+    const form = element("form", "", "surface");
+    const apps = document.createElement("fieldset");
+    apps.append(element("legend", "Selecione uma ou mais aplicações"));
+    for (const app of data) {
+      const label = element("label", "", "choice");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.name = "aplicacao";
+      check.value = app.id;
+      label.append(check, element("span", app.nome), element("small", app.descricao));
+      apps.append(label);
+    }
+    const label = element("label", "Motivo do pedido");
+    label.htmlFor = "reason";
+    const reason = document.createElement("textarea");
+    reason.id = "reason";
+    reason.className = "form-control";
+    reason.rows = 3;
+    reason.required = true;
+    reason.maxLength = 500;
+    const submit = element("button", "Submeter pedido", "btn btn-primary mt-3");
+    form.append(apps, label, reason, submit);
+    byId("content").append(form);
+    message("");
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const ids = new FormData(form).getAll("aplicacao");
+      if (!ids.length || !reason.value.trim()) {
+        message(!ids.length ? "Selecione pelo menos uma aplicação." : "Indique o motivo do pedido.", true);
+        (!ids.length ? apps.querySelector("input") : reason).focus();
+        return;
+      }
+      back.disabled = submit.disabled = true;
+      message("A submeter pedido…");
+      try {
+        const created = await api("pedidos", "POST", {
+          colaboradorId: String(account.id), motivoPedido: reason.value.trim(), aplicacaoIds: ids
+        });
+        await renderDesk("Pedido #" + created.id + " submetido.");
+      } catch (error) {
+        message(error.message, true);
+      } finally {
+        back.disabled = submit.disabled = false;
+      }
+    };
+  } catch (error) {
+    if (current === screen) {
+      message(error.message, true);
+      byId("commands").append(control("Tentar novamente", newRequest));
+    }
+  }
 }
 
 byId("login").addEventListener("submit", async event => {
