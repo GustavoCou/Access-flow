@@ -1,0 +1,31 @@
+:root { --ink:#142e33; --accent:#09685e; --paper:#f5f5ee; }
+body { margin:0; color:var(--ink); background:var(--paper); font-family:"Segoe UI",system-ui,sans-serif; }
+[hidden] { display:none !important; }
+.frame { width:min(1100px,92%); margin:auto; }
+header { background:var(--ink); color:white; }
+.bar,.toolbar,.actions { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+.bar { min-height:72px; padding:.75rem 0; }
+.brand { display:flex; align-items:center; gap:.65rem; margin-right:auto; font-size:1.35rem; font-weight:700; letter-spacing:-.05em; }
+.brand i { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; color:var(--ink); background:#bde6a8; font-style:normal; }
+.entry { display:grid; grid-template-columns:1.3fr 1fr; gap:8%; align-items:center; min-height:70vh; padding:4rem 0; }
+h1,h2,h3 { color:var(--ink); font-weight:650; letter-spacing:-.04em; }
+.intro h1 { font-size:clamp(3.6rem,7.5vw,6.6rem); line-height:.97; }
+.intro em { font-family:Georgia,serif; font-weight:400; color:var(--accent); }
+.intro p { margin:1.6rem 0; max-width:32ch; font-size:1.2rem; }
+.steps { display:flex; flex-wrap:wrap; padding:0; list-style:none; gap:.6rem; font-size:.9rem; font-weight:600; }
+.steps li + li::before { content:"→"; color:var(--accent); margin-right:.6rem; }
+.surface,article { background:white; border:1px solid #d5ded7; border-radius:16px; padding:clamp(1.25rem,3vw,2.4rem); }
+label,legend { font-size:1rem; font-weight:600; display:block; margin:1rem 0 .4rem; }
+.form-control { border-color:#879e99; }
+.btn-primary { --bs-btn-bg:var(--accent); --bs-btn-border-color:var(--accent); --bs-btn-hover-bg:#064e46; }
+.toolbar { justify-content:space-between; margin:3rem 0 1.4rem; }
+.actions { gap:.6rem; }
+#notice:not(:empty) { margin-top:1rem; padding:.85rem 1rem; border-left:4px solid var(--accent); background:white; }
+#notice.error { border-color:#a33229; color:#82261f; }
+article { margin:.75rem 0; overflow-wrap:anywhere; }
+article h2 { font-size:1.4rem; }
+article p { white-space:pre-line; }
+main { padding-bottom:3rem; }
+fieldset { min-width:0; }
+:focus-visible { outline:3px solid #247a9a; outline-offset:3px; }
+@media(max-width:720px){ .entry { grid-template-columns:1fr; gap:2rem; padding:2rem 0; } .toolbar { margin-top:2rem; } .intro p { margin:1rem 0; } }
