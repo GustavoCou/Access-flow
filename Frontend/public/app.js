@@ -68,7 +68,70 @@ function requestCard(item) {
   if (item.justificacao) {
     card.append(element("strong", "Justificação da decisão"), element("p", item.justificacao));
   }
+  const actions = element("div", "", "actions");
+  if (role() === "gestor" && item.estado.nome === "Pendente") {
+    actions.append(control("Aprovar", () => confirmAction(card, actions, item, "validar"), true),
+      control("Recusar", () => confirmAction(card, actions, item, "recusar")));
+  }
+  if (role() === "it" && item.estado.nome === "Aprovado") {
+    actions.append(control("Registar conclusão", () => confirmAction(card, actions, item, "concluir"), true));
+  }
+  if (actions.childElementCount) card.append(actions);
   return card;
+}
+
+function confirmAction(card, actions, item, action) {
+  actions.hidden = true;
+  const form = element("form", "", "decision");
+  const isRefusal = action === "recusar";
+  const titles = { validar: "Confirmar aprovação", recusar: "Confirmar recusa", concluir: "Confirmar atribuição simulada" };
+  const submit = element("button", titles[action], "btn btn-primary");
+  const cancel = control("Cancelar", () => {
+    form.remove();
+    actions.hidden = false;
+    actions.querySelector("button").focus();
+  });
+  const buttons = element("div", "", "actions");
+  buttons.append(submit, cancel);
+  const reason = document.createElement("textarea");
+  if (isRefusal) {
+    reason.id = "refusal-" + item.id;
+    reason.className = "form-control mb-3";
+    reason.maxLength = 500;
+    reason.required = true;
+    const label = element("label", "Justificação da recusa");
+    label.htmlFor = reason.id;
+    form.append(label, reason);
+  }
+  form.append(buttons);
+  card.append(form);
+  (isRefusal ? reason : submit).focus();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (isRefusal && !reason.value.trim()) {
+      message("Indique a justificação da recusa.", true);
+      reason.focus();
+      return;
+    }
+    const desk = byId("desk");
+    desk.inert = true;
+    message("A registar a decisão…");
+    try {
+      await api("pedidos/" + encodeURIComponent(item.id) + "/" + action, "PATCH",
+        isRefusal ? { justificacao: reason.value.trim() } : undefined);
+      const states = { validar: "aprovado", recusar: "rejeitado", concluir: "concluído" };
+      desk.inert = false;
+      await renderDesk("Pedido #" + item.id + " " + states[action] + ".");
+    } catch (error) {
+      desk.inert = false;
+      if (error.status === 409 || error.status === 404) {
+        await renderDesk(error.message);
+      } else {
+        message(error.message, true);
+        submit.focus();
+      }
+    }
+  };
 }
 
 async function renderDesk(feedback = "") {
