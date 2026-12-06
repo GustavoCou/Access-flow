@@ -18,9 +18,9 @@ async function api(path, method = "GET", body) {
   try {
     response = await fetch("http://mc.gushub.net:3000/api/" + path, options);
   } catch {
-    throw new Error(location.protocol === "file:"
-      ? "O navegador não conseguiu contactar a API a partir deste ficheiro. Abra a interface no endereço disponibilizado pela equipa."
-      : "O navegador não conseguiu contactar a API. Verifique a ligação e se a API permite pedidos deste endereço.");
+    throw new Error(method === "PATCH"
+      ? "Não foi possível confirmar a alteração. Atualize a lista para verificar o estado do pedido. Se o problema persistir, contacte a equipa responsável pela API."
+      : "Não foi possível comunicar com a API. Verifique a ligação ao servidor e a configuração de acesso do navegador.");
   }
   const result = await response.json().catch(() => null);
   if (!response.ok || result === null) {
