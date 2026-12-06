@@ -1,9 +1,19 @@
 import express from 'express';
 import { HttpError } from './errors/http-error';
 import { handleError } from './middleware/error-handler';
+import cors from 'cors';
 import { apiRouter } from './routes';
 
 export const app = express();
+
+app.use(
+  cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  }),
+);
+
 app.disable('x-powered-by');
 app.use(express.json({ limit: '100kb' }));
 

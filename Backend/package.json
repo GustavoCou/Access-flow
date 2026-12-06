@@ -16,12 +16,14 @@
     "test:db": "npm run build && node --test \"dist/integration/*.mysql.js\""
   },
   "dependencies": {
+    "cors": "^2.8.6",
     "express": "^5.1.0",
     "mysql2": "^3.26.0",
     "sequelize": "^6.37.7",
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.0",
     "@types/node": "^22.15.0",
     "@types/supertest": "^7.0.0",
