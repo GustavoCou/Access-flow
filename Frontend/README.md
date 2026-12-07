@@ -22,6 +22,12 @@ O script lê `.env` e gera `public/env.js`. O valor `/api/` usa a origem do site
 4. Para demonstrar a rejeição, faça outro pedido com uma aplicação disponível. O gestor escolhe **Rejeitar** e indica o motivo. A justificação fica visível ao colaborador e a aplicação volta a estar disponível para um novo pedido.
 5. Para testar os rascunhos, preencha o formulário e use os botões Anterior e Seguinte do navegador ou recarregue o separador. A identidade e o rascunho são guardados no separador. **Sair** limpa a identidade e o rascunho. A palavra-passe nunca é guardada pela aplicação.
 
+Para verificar as duas equipas, use os pares `colaborador` / `gestor` e `colaborador2` / `gestor2`. Cada gestor consulta os pedidos pendentes da própria equipa. As filas podem estar vazias após uma decisão.
+
+## Catálogo de aplicações
+
+Entre como `it` ou `admin` e abra **Aplicações**. O catálogo lista as aplicações ativas. Em **Criar aplicação**, indique um nome (até 100 caracteres) e uma descrição (até 300). Para retirar uma aplicação dos novos pedidos, escolha **Desativar** e confirme o nome. As referências nos pedidos anteriores são preservadas. Depois de uma resposta incerta, use **Atualizar** para verificar o resultado antes de repetir.
+
 ## Submissões sem confirmação
 
 O formulário bloqueia durante o envio. Se a resposta se perder, volte à lista e atualize. O frontend procura um novo pedido com as mesmas aplicações e motivo. Enquanto a gravação for incerta, impede outro envio nesse separador. Só o backend pode garantir uma única criação entre separadores ou dispositivos, por exemplo com uma chave de idempotência. As aplicações de pedidos pendentes, aprovados ou concluídos ficam fora das escolhas disponíveis.

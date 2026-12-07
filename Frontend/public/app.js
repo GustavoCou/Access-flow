@@ -83,6 +83,7 @@ function role() {
 
 function page(title) {
   screen += 1;
+  byId("content").inert = byId("commands").inert = false;
   byId("content").replaceChildren();
   byId("commands").replaceChildren();
   byId("heading").textContent = title;
@@ -250,24 +251,30 @@ function rememberRequests(rows) {
   catch { message("O navegador não conseguiu guardar o histórico desta sessão.", true); }
 }
 
-function renderViews(historyOpen) {
+const viewLinks = {
+  gestor: { pedidos: headings.gestor, historico: "Histórico da equipa" },
+  it: { pedidos: headings.it, historico: "Acessos por colaborador", aplicacoes: "Aplicações" },
+  administrador: { aplicacoes: "Aplicações", pedidos: "Apagar pedido" }
+};
+
+function renderViews(active) {
   const views = byId("views");
   views.replaceChildren();
-  views.hidden = !["gestor", "it"].includes(role());
+  const links = viewLinks[role()];
+  views.hidden = !links;
   if (views.hidden) return;
-  const historyTitle = role() === "gestor" ? "Histórico da equipa" : "Acessos por colaborador";
-  for (const [hash, title] of [["#pedidos", headings[role()]], ["#historico", historyTitle]]) {
+  for (const [view, title] of Object.entries(links)) {
     const link = element("a", title);
-    link.href = hash;
-    if ((hash === "#historico") === historyOpen) link.setAttribute("aria-current", "page");
+    link.href = "#" + view;
+    if (view === active) link.setAttribute("aria-current", "page");
     views.append(link);
   }
-  return historyTitle;
+  return links[active];
 }
 
 function renderHistory() {
   const manager = role() === "gestor";
-  page(renderViews(true));
+  page(renderViews("historico"));
   const rows = read(userKey("observed-" + role())) || [];
   const content = byId("content");
   message(manager
@@ -304,7 +311,7 @@ function renderHistory() {
 }
 
 async function renderDesk(feedback = "") {
-  renderViews(false);
+  renderViews("pedidos");
   if (role() === "administrador") {
     showAdmin(feedback);
     return;
@@ -339,6 +346,68 @@ async function renderDesk(feedback = "") {
         if (screen === current && availableApps(catalog, data).length) byId("commands").append(create);
       }
     }
+  } catch (error) {
+    if (current === screen) message([feedback, error.message].filter(Boolean).join(" "), true);
+  }
+}
+
+async function showCatalog(feedback = "") {
+  const current = page(renderViews("aplicacoes"));
+  const content = byId("content");
+  byId("commands").append(control("Atualizar", () => showCatalog()));
+  message(feedback || "A carregar o catálogo…");
+  try {
+    const { data } = await api("aplicacoes");
+    if (current !== screen) return;
+    const template = byId("catalog-form").content.cloneNode(true);
+    const form = template.querySelector("form");
+    const panel = template.querySelector("details");
+    content.append(template);
+    if (!data.length) content.append(element("p", "O catálogo ainda não tem aplicações ativas.", "surface empty-state"));
+
+    async function change(method, path, body, target, success) {
+      if (content.inert) return;
+      content.inert = true;
+      byId("commands").inert = true;
+      target.querySelector(".local-error")?.remove();
+      message(method === "POST" ? "A criar aplicação…" : "A desativar aplicação…");
+      try {
+        await api(path, method, { ...body, colaboradorId: String(account.id) });
+      } catch (error) {
+        if (screen === current) {
+          message("");
+          localError(target, error.status ? error.message : "Não foi possível confirmar a operação. Atualize o catálogo antes de repetir.");
+        }
+        return;
+      } finally {
+        if (screen === current) content.inert = byId("commands").inert = false;
+      }
+      if (current === screen) await showCatalog(success);
+    }
+
+    form.onsubmit = event => {
+      event.preventDefault();
+      const nome = form.elements.nome.value.trim();
+      const descricao = form.elements.descricao.value.trim();
+      if (!nome || !descricao) {
+        localError(form, "Preencha o nome e a descrição da aplicação.");
+        form.elements[nome ? "descricao" : "nome"].focus();
+        return;
+      }
+      change("POST", "aplicacoes", { nome, descricao }, form, "Aplicação criada: " + nome + ".");
+    };
+    for (const app of data) {
+      const card = element("article", "", "request");
+      const deactivate = control("Desativar", () => {
+        if (!window.confirm("Desativar “" + app.nome + "”? Esta aplicação deixará de estar disponível para novos pedidos.")) return;
+        change("DELETE", "aplicacoes/" + encodeURIComponent(app.id), {}, card, "Aplicação desativada: " + app.nome + ".");
+      });
+      deactivate.className = "btn btn-outline-danger";
+      card.append(element("h2", app.nome), element("p", app.descricao), deactivate);
+      content.append(card);
+    }
+    if (!data.length) panel.open = true;
+    message(feedback);
   } catch (error) {
     if (current === screen) message([feedback, error.message].filter(Boolean).join(" "), true);
   }
@@ -568,6 +637,7 @@ function navigate(view) {
 function route() {
   if (!account || sending) return;
   if (location.hash === "#novo" && role() === "colaborador") newRequest();
+  else if (location.hash === "#aplicacoes" && viewLinks[role()]?.aplicacoes) showCatalog();
   else if (location.hash === "#historico" && ["gestor", "it"].includes(role())) renderHistory();
   else renderDesk();
 }
