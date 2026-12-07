@@ -60,9 +60,10 @@ As migrações criam quatro perfis de utilizador e quatro estados para os pedido
 | Colaborador | `colaborador` |
 | Colaborador | `colaborador2` |
 | Gestor | `gestor` |
+| Gestor | `gestor2` |
 | IT | `it` |
 | Administrador | `admin` |
 
 Palavra-passe das contas demo: `2026!`
 
-A conta `gestor` é o gestor associado à conta `colaborador`.
+A conta `gestor` é responsável por `colaborador` e a conta `gestor2` é responsável por `colaborador2`.
