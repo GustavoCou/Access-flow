@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="accessflow.svg">
   <link rel="stylesheet" href="vendor/flatly.min.css">
   <link rel="stylesheet" href="style.css">
+  <script defer src="env.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -16,18 +17,22 @@
     <section id="entry" class="entry">
       <div class="intro"><h1>Pedidos de<br><em>acesso.</em></h1>
         <p>Peça acesso às aplicações internas e acompanhe cada decisão.</p>
-        <ol class="steps" aria-label="Etapas do pedido"><li>Pedido</li><li>Aprovação</li><li>Conclusão</li></ol>
+        <div class="portal" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
       <form id="login" class="surface">
         <h2>Iniciar sessão</h2>
         <label for="username">Nome de utilizador</label>
         <input id="username" class="form-control" autocomplete="username" required maxlength="150">
         <label for="password">Palavra-passe</label>
-        <input id="password" class="form-control" type="password" autocomplete="current-password" required maxlength="1024">
+        <div class="password-field">
+          <input id="password" class="form-control" type="password" autocomplete="current-password" required maxlength="1024">
+          <button type="button" class="reveal" id="reveal" aria-controls="password" aria-label="Mostrar palavra-passe" aria-pressed="false">Mostrar</button>
+        </div>
         <button class="btn btn-primary w-100 mt-4">Entrar <span aria-hidden="true">→</span></button>
       </form>
     </section>
     <section id="desk" hidden>
+      <nav id="views" class="view-links" aria-label="Vistas de pedidos" hidden></nav>
       <div class="toolbar"><h1 id="heading" tabindex="-1"></h1><div id="commands" class="actions"></div></div>
       <div id="content"></div>
     </section>
