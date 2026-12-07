@@ -1,13 +1,31 @@
 # AccessFlow · Frontend
 
-Abra `public/index.html` por duplo clique no Chrome e entre com uma conta de demonstração da API alojada. Mantenha os ficheiros de `public/` juntos. A interface comunica diretamente com `http://mc.gushub.net:3000/api/` e precisa de ligação à Internet.
+Abra `public/index.html` no Chrome e entre com uma conta de demonstração da API alojada. A interface usa JavaScript nativo e o tema [Flatly](https://bootswatch.com/flatly/) para Bootstrap. O endereço da API está em `public/env.js`.
 
-No teste de 6 de dezembro de 2026, o login, a consulta e a submissão funcionaram a partir do ficheiro local. O pedido #13 foi submetido pelo colaborador e apareceu como **Pendente** tanto em **Os meus pedidos** como em **Pedidos da equipa**. A resposta CORS do servidor autorizava `GET`, `POST` e `PUT`. Em 7 de dezembro, verificámos que a API alojada já autorizava `PATCH` e `DELETE` por CORS.
+## Publicar num servidor
 
-### Demonstração verificada em 6 de dezembro de 2026
+Copie o conteúdo de `public/` para um servidor de ficheiros estáticos. Para escolher a API, edite `env.js` ou, antes de publicar, execute na pasta `Frontend`:
 
-O colaborador entra, abre **Novo pedido**, escolhe aplicações e indica o motivo. O gestor abre **Pedidos da equipa** para aprovar ou recusar. A recusa exige justificação. TI abre **Pedidos a concluir** e confirma a atribuição simulada. Em **Os meus pedidos**, o colaborador consulta o resultado. Com a conta de demonstração `admin`, introduza o número do pedido em **Apagar pedido** e confirme a eliminação definitiva. A API atual permite a eliminação individual e restringe a listagem do administrador.
+```powershell
+Copy-Item .env.example .env
+# Edite ACCESSFLOW_API_BASE em .env
+py -3 configure.py
+```
 
-No Chrome, usando as contas da coleção Insomnia da aula e a API alojada, o pedido de teste #11 terminou rejeitado com a justificação visível ao colaborador. O pedido #12 passou pela aprovação do gestor e terminou concluído por TI. A validação incluiu o catálogo com quatro aplicações, a entrada dos quatro perfis e o formulário em largura de 390 px. O histórico de eventos fica para uma fase posterior.
+O script lê `.env` e gera `public/env.js`. O valor `/api/` usa a origem do site. Para outra origem, indique o URL completo. A API precisa de permitir a origem, os métodos e o cabeçalho Content-Type por CORS. Uma página HTTPS precisa de uma API HTTPS. Esta configuração é pública e deve conter apenas o endereço da API.
 
-Os percursos dos pedidos #11 e #12 foram testados com um encaminhamento local que foi entretanto retirado. A interface usa JavaScript nativo e o tema [Flatly do Bootswatch](https://bootswatch.com/flatly/) para Bootstrap 5.3.8, distribuído sob a licença MIT.
+## Demonstração pelo ficheiro HTML
+
+1. Entre como `colaborador`. Em **Novo pedido**, escolha uma aplicação disponível, escreva o motivo e submeta. Anote o número apresentado.
+2. Saia e entre como `gestor`. Em **Pedidos por decidir**, localize esse número, leia o motivo e confirme **Aprovar**.
+3. Entre como `it`. Em **Pedidos a concluir**, confirme a atribuição simulada. Volte à conta do colaborador e consulte as datas de submissão e conclusão.
+4. Para demonstrar a rejeição, faça outro pedido com uma aplicação disponível. O gestor escolhe **Rejeitar** e indica o motivo. A justificação fica visível ao colaborador e a aplicação volta a estar disponível para um novo pedido.
+5. Para testar os rascunhos, preencha o formulário e use os botões Anterior e Seguinte do navegador ou recarregue o separador. A identidade e o rascunho são guardados no separador. **Sair** limpa a identidade e o rascunho. A palavra-passe nunca é guardada pela aplicação.
+
+## Submissões sem confirmação
+
+O formulário bloqueia durante o envio. Se a resposta se perder, volte à lista e atualize. O frontend procura um novo pedido com as mesmas aplicações e motivo. Enquanto a gravação for incerta, impede outro envio nesse separador. Só o backend pode garantir uma única criação entre separadores ou dispositivos, por exemplo com uma chave de idempotência. As aplicações de pedidos pendentes, aprovados ou concluídos ficam fora das escolhas disponíveis.
+
+## Eliminação pelo administrador
+
+Introduza o número do pedido. A confirmação exige o nome do colaborador e as aplicações devolvidos pela API. A versão alojada verificada em 7 de dezembro de 2026 permite apagar pelo número, mas recusa ao administrador a listagem que fornece esses detalhes. Enquanto essa consulta estiver indisponível, a interface bloqueia a eliminação. Para concluir a integração, a API precisa de disponibilizar esses dados ao administrador autenticado.

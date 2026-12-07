@@ -1,7 +1,30 @@
 "use strict";
 
 const byId = id => document.getElementById(id);
-let account = null;
+const apiBase = new URL(window.ACCESSFLOW_ENV.apiBase.replace(/\/?$/, "/"), location.href).href;
+const prefix = "accessflow:" + apiBase + ":";
+function read(key) {
+  try { return JSON.parse(sessionStorage.getItem(prefix + key)); }
+  catch { return null; }
+}
+function save(key, value) {
+  if (value === null) sessionStorage.removeItem(prefix + key);
+  else sessionStorage.setItem(prefix + key, JSON.stringify(value));
+}
+let account = read("account");
+let sending = false;
+function userKey(name) { return account.id + ":" + name; }
+
+function localError(form, text) {
+  let alert = form.querySelector(".local-error");
+  if (!alert) {
+    alert = element("p", "", "local-error field-error");
+    alert.setAttribute("role", "alert");
+    form.append(alert);
+  }
+  alert.textContent = text;
+  alert.scrollIntoView({ block: "nearest" });
+}
 
 function message(text, error = false) {
   byId("notice").textContent = text;
@@ -9,23 +32,26 @@ function message(text, error = false) {
 }
 
 async function api(path, method = "GET", body) {
-  const options = { method, cache: "no-store" };
+  const signal = AbortSignal.timeout(12000);
+  const options = { method, cache: "no-store", signal };
   if (body !== undefined) {
     options.headers = { "Content-Type": "application/json" };
     options.body = JSON.stringify(body);
   }
   let response;
+  let result;
   try {
-    response = await fetch("http://mc.gushub.net:3000/api/" + path, options);
+    response = await fetch(apiBase + path, options);
+    if (response.status === 204) return;
+    result = await response.json();
   } catch {
+    if (signal.aborted) throw new Error("O servidor não respondeu em 12 segundos. Consulte a lista antes de repetir a operação.");
     throw new Error(method === "PATCH"
       ? "Não foi possível confirmar a alteração. Atualize a lista para verificar o estado do pedido. Se o problema persistir, contacte a equipa responsável pela API."
       : "Não foi possível comunicar com a API. Verifique a ligação ao servidor e a configuração de acesso do navegador.");
   }
-  if (response.status === 204) return;
-  const result = await response.json().catch(() => null);
   if (!response.ok || result === null) {
-    const error = new Error(result?.error?.message || "A API está indisponível. Tente novamente.");
+    const error = new Error(({ INVALID_CREDENTIALS: "Verifique o nome de utilizador e a palavra-passe.", PEDIDO_MANAGER_REQUIRED: "É necessário ter um gestor associado para criar pedidos." })[result?.error?.code] || result?.error?.message || "A API está indisponível. Tente novamente.");
     error.status = response.status;
     throw error;
   }
@@ -41,7 +67,7 @@ function control(text, handler, primary = false) {
   return button;
 }
 
-const headings = { colaborador: "Os meus pedidos", gestor: "Pedidos da equipa", it: "Pedidos a concluir" };
+const headings = { colaborador: "Os meus pedidos", gestor: "Pedidos por decidir", it: "Pedidos a concluir" };
 let screen = 0;
 
 function element(tag, text, classes = "") {
@@ -64,19 +90,33 @@ function page(title) {
   return screen;
 }
 
+function applications(item) {
+  return Array.isArray(item?.aplicacoes) ? item.aplicacoes.filter(Boolean) : [];
+}
+
+function dateLabel(label, raw) {
+  const date = raw ? new Date(raw) : null;
+  const valid = date && Number.isFinite(date.getTime());
+  const node = element(valid ? "time" : "span", label + " " + (valid ? date.toLocaleDateString("pt-PT") : "—"), "meta d-block");
+  if (valid) node.dateTime = date.toISOString();
+  return node;
+}
+
 function requestCard(item) {
+  item = item || {};
+  const status = item.estado?.nome || "Estado indisponível";
   const card = document.createElement("article");
   card.className = "request";
   const top = element("div", "", "request-summary");
-  const date = new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(item.createdAt));
-  const time = element("time", date, "meta");
-  time.dateTime = item.createdAt;
+  const dates = element("div", "");
+  dates.append(dateLabel("Submetido em", item.createdAt));
+  if (status === "Concluído" || item.completedAt) dates.append(dateLabel("Concluído em", item.completedAt));
   const name = element("div", "", "request-name");
-  name.append(element("h2", item.aplicacoes.map(app => app.nome).join(", ")));
-  if (role() !== "colaborador") name.append(element("span", item.colaborador.nome, "meta"));
-  const state = element("span", item.estado.nome, "state");
-  state.dataset.state = item.estado.nome;
-  top.append(element("strong", "Pedido #" + item.id), name, state, time);
+  name.append(element("h2", applications(item).map(app => app.nome).filter(Boolean).join(", ") || "Aplicação indisponível"));
+  if (role() !== "colaborador") name.append(element("span", item.colaborador?.nome || "Pessoa indisponível", "meta"));
+  const state = element("span", status, "state");
+  state.dataset.state = status;
+  top.append(element("strong", "Pedido #" + (item.id ?? "—")), name, state, dates);
   card.append(top);
   const details = document.createElement(role() === "gestor" ? "div" : "details");
   details.className = "request-detail";
@@ -86,15 +126,16 @@ function requestCard(item) {
   card.append(details);
   if (item.justificacao) {
     const note = element("div", "", "decision-note");
-    note.append(element("strong", item.estado.nome === "Rejeitado" ? "Motivo da recusa" : "Justificação da decisão"), element("p", item.justificacao));
+    note.append(element("strong", status === "Rejeitado" ? "Motivo da rejeição" : "Justificação da decisão"), element("p", item.justificacao));
     card.append(note);
   }
   const actions = element("div", "", "actions");
-  if (role() === "gestor" && item.estado.nome === "Pendente") {
+  if (role() === "gestor" && item.id && status === "Pendente") {
     actions.append(control("Aprovar", () => confirmAction(card, actions, item, "validar"), true),
-      control("Recusar", () => confirmAction(card, actions, item, "recusar")));
+      control("Rejeitar", () => confirmAction(card, actions, item, "recusar")));
+    actions.lastChild.className = "btn btn-outline-danger";
   }
-  if (role() === "it" && item.estado.nome === "Aprovado") {
+  if (role() === "it" && item.id && status === "Aprovado") {
     actions.append(control("Registar conclusão", () => confirmAction(card, actions, item, "concluir"), true));
   }
   if (actions.childElementCount) card.append(actions);
@@ -106,8 +147,8 @@ function confirmAction(card, actions, item, action) {
   actions.hidden = true;
   const form = element("form", "", "decision");
   const isRefusal = action === "recusar";
-  const titles = { validar: "Confirmar aprovação", recusar: "Confirmar recusa", concluir: "Confirmar atribuição simulada" };
-  const submit = element("button", titles[action], "btn btn-primary");
+  const titles = { validar: "Confirmar aprovação", recusar: "Confirmar rejeição", concluir: "Confirmar atribuição simulada" };
+  const submit = element("button", titles[action], isRefusal ? "btn btn-danger" : "btn btn-primary");
   const cancel = control("Cancelar", () => {
     form.remove();
     actions.hidden = false;
@@ -121,7 +162,7 @@ function confirmAction(card, actions, item, action) {
     reason.className = "form-control mb-3";
     reason.maxLength = 500;
     reason.required = true;
-    const label = element("label", "Justificação da recusa");
+    const label = element("label", "Justificação da rejeição");
     label.htmlFor = reason.id;
     form.append(label, reason);
   }
@@ -131,7 +172,7 @@ function confirmAction(card, actions, item, action) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (isRefusal && !reason.value.trim()) {
-      message("Indique a justificação da recusa.", true);
+      localError(form, "Indique a justificação da rejeição.");
       reason.focus();
       return;
     }
@@ -149,7 +190,7 @@ function confirmAction(card, actions, item, action) {
       if (error.status === 409 || error.status === 404) {
         await renderDesk(error.message);
       } else {
-        message(error.message, true);
+        localError(form, error.message);
         submit.focus();
       }
     }
@@ -168,16 +209,23 @@ async function renderDesk(feedback = "") {
     return;
   }
   byId("commands").append(control("Atualizar", () => renderDesk()));
-  if (role() === "colaborador") {
-    byId("commands").append(control("Novo pedido", newRequest, true));
-  }
+  const create = control("Novo pedido", () => navigate("novo"), true);
   message(feedback || "A carregar pedidos…");
   try {
-    const { data } = await api("pedidos?colaboradorId=" + encodeURIComponent(account.id));
+    const { data } = await listRequests();
     if (current !== screen) return;
+    reconcile(data);
     byId("content").replaceChildren(...data.map(requestCard));
     if (!data.length) byId("content").append(element("p", "Sem pedidos nesta lista.", "surface"));
     message(feedback);
+    if (role() === "colaborador") {
+      if (read(userKey("pending"))) {
+        message("Há uma submissão por confirmar. Atualize a lista antes de voltar a submeter.");
+      } else {
+        const { data: catalog } = await api("aplicacoes");
+        if (screen === current && availableApps(catalog, data).length) byId("commands").append(create);
+      }
+    }
   } catch (error) {
     if (current === screen) message([feedback, error.message].filter(Boolean).join(" "), true);
   }
@@ -196,21 +244,31 @@ function showAdmin(feedback) {
   input.pattern = "[1-9][0-9]{0,18}";
   input.maxLength = 19;
   input.required = true;
-  const submit = element("button", "Apagar pedido", "btn btn-danger mt-3");
+  const submit = element("button", "Consultar antes de apagar", "btn btn-outline-danger mt-3");
   form.append(label, input, submit);
   byId("content").append(form);
   form.onsubmit = async event => {
     event.preventDefault();
     const id = input.value;
-    if (!window.confirm("Apagar definitivamente o pedido #" + id + "?")) return;
+
     input.disabled = submit.disabled = true;
-    message("A apagar o pedido #" + id + "…");
+    message("A consultar os dados do pedido…");
     try {
+      form.querySelector(".local-error")?.remove();
+      const { data } = await listRequests();
+      const item = data.find(row => String(row?.id) === id);
+      const apps = applications(item);
+      if (!item?.colaborador?.nome || !apps.length || apps.some(app => !app.nome)) {
+        throw new Error("Dados insuficientes para confirmar a pessoa e as aplicações deste pedido.");
+      }
+      message("");
+      if (!window.confirm("Apagar definitivamente o pedido #" + id + "?\n" + item.colaborador.nome + "\n" + apps.map(app => app.nome).join(", "))) return;
       await api("pedidos/" + encodeURIComponent(id), "DELETE", { colaboradorId: String(account.id) });
       form.reset();
       message("Pedido #" + id + " apagado.");
     } catch (error) {
-      message(error.message, true);
+      message("");
+      localError(form, error.status === 403 ? "A API não permite ao administrador consultar os dados necessários para confirmar este pedido." : error.message);
     } finally {
       input.disabled = submit.disabled = false;
       input.focus();
@@ -218,16 +276,46 @@ function showAdmin(feedback) {
   };
 }
 
+function listRequests() {
+  return api("pedidos?colaboradorId=" + encodeURIComponent(account.id));
+}
+
+function availableApps(catalog, rows) {
+  const used = new Set(rows.filter(row => row && row.estado?.nome !== "Rejeitado")
+    .flatMap(row => applications(row).map(app => String(app.id))));
+  return catalog.filter(app => app?.id && !used.has(String(app.id)));
+}
+
+function reconcile(rows) {
+  const pending = read(userKey("pending"));
+  if (!pending) return;
+  const found = rows.some(row => row?.motivoPedido === pending.reason &&
+    !pending.previous.includes(String(row.id)) &&
+    applications(row).length === pending.ids.length &&
+    applications(row).every(app => pending.ids.includes(String(app.id))));
+  if (found) {
+    save(userKey("pending"), null);
+    save(userKey("draft"), null);
+  }
+}
+
 async function newRequest() {
   const current = page("Novo pedido");
-  const back = control("Voltar aos pedidos", () => renderDesk());
+  const back = control("Voltar aos pedidos", () => navigate("pedidos"));
   byId("commands").append(back);
   message("A carregar aplicações…");
   try {
-    const { data } = await api("aplicacoes");
+    const [{ data: catalog }, { data: rows }] = await Promise.all([api("aplicacoes"), listRequests()]);
     if (current !== screen) return;
+    reconcile(rows);
+    const pending = read(userKey("pending"));
+    const data = availableApps(catalog, rows);
+    if (pending) {
+      message("Há uma submissão por confirmar. Consulte os pedidos e atualize antes de voltar a submeter. Se continuar em falta, contacte a equipa.");
+      return;
+    }
     if (!data.length) {
-      message("O catálogo está vazio.");
+      message("Não existem aplicações disponíveis para um novo pedido.");
       return;
     }
     const form = element("form", "", "surface");
@@ -275,6 +363,12 @@ async function newRequest() {
     };
     const submit = element("button", "Submeter pedido", "btn btn-primary mt-3");
     form.append(apps, label, reason, counter, reasonError, submit);
+    const draft = read(userKey("draft")) || { ids: [], reason: "" };
+    reason.value = draft.reason;
+    for (const check of apps.querySelectorAll("input")) check.checked = draft.ids.includes(check.value);
+    reason.oninput();
+    apps.onchange();
+    form.oninput = () => save(userKey("draft"), { ids: new FormData(form).getAll("aplicacao"), reason: reason.value });
     byId("content").append(form);
     message("");
     form.onsubmit = async event => {
@@ -287,17 +381,30 @@ async function newRequest() {
         (!ids.length ? apps.querySelector("input") : reason).focus();
         return;
       }
-      back.disabled = submit.disabled = true;
+      if (sending || read(userKey("pending"))) return;
+      sending = true;
+      save(userKey("pending"), { ids, reason: reason.value.trim(), previous: rows.filter(Boolean).map(row => String(row.id)) });
+      back.disabled = submit.disabled = reason.disabled = apps.disabled = byId("logout").disabled = true;
+      submit.textContent = "A submeter…";
       message("A submeter pedido…");
       try {
         const created = await api("pedidos", "POST", {
           colaboradorId: String(account.id), motivoPedido: reason.value.trim(), aplicacaoIds: ids
         });
+        save(userKey("pending"), null);
+        save(userKey("draft"), null);
+        history.replaceState(null, "", "#pedidos");
         await renderDesk("Pedido #" + created.id + " submetido.");
       } catch (error) {
-        message(error.message, true);
+        if (error.status >= 400 && error.status < 500) save(userKey("pending"), null);
+        message("");
+        localError(form, error.message + (read(userKey("pending")) ? " Volte aos pedidos para confirmar a submissão." : ""));
       } finally {
-        back.disabled = submit.disabled = false;
+        sending = false;
+        submit.textContent = "Submeter pedido";
+        if (current === screen && location.hash !== "#novo") route();
+        back.disabled = byId("logout").disabled = false;
+        submit.disabled = reason.disabled = apps.disabled = Boolean(read(userKey("pending")));
       }
     };
   } catch (error) {
@@ -314,21 +421,45 @@ byId("login").addEventListener("submit", async event => {
   button.disabled = true;
   message("A verificar as credenciais…");
   try {
+    byId("login").querySelector(".local-error")?.remove();
     const result = await api("auth/login", "POST", {
-      username: byId("username").value.trim(), password: byId("password").value
+      username: byId("username").value.trim().toLowerCase(), password: byId("password").value
     });
-    account = result.data;
+    account = { id: result.data.id, nome: result.data.nome, role: { nome: result.data.role.nome } };
+    save("account", account);
     byId("password").value = "";
-    byId("identity").textContent = account.nome + " · " + account.role.nome;
-    byId("entry").hidden = true;
-    byId("desk").hidden = byId("logout").hidden = false;
-    message("");
-    renderDesk();
+    enter();
   } catch (error) {
-    message(error.message, true);
+    message("");
+    localError(byId("login"), error.message);
   } finally {
     button.disabled = false;
   }
 });
 
-byId("logout").addEventListener("click", () => location.reload());
+function navigate(view) {
+  if (!sending) location.hash = view;
+}
+
+function route() {
+  if (!account || sending) return;
+  if (location.hash === "#novo" && role() === "colaborador") newRequest();
+  else renderDesk();
+}
+
+function enter() {
+  byId("identity").textContent = account.nome + " · " + (role() === "it" ? "TI" : account.role.nome);
+  byId("entry").hidden = true;
+  byId("desk").hidden = byId("logout").hidden = false;
+  message("");
+  if (!location.hash) location.replace("#pedidos");
+  else route();
+}
+
+window.addEventListener("hashchange", route);
+byId("logout").addEventListener("click", () => {
+  save(userKey("draft"), null);
+  save("account", null);
+  location.reload();
+});
+if (account?.id && account.role?.nome) enter();

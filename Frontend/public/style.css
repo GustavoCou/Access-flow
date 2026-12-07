@@ -73,4 +73,4 @@ fieldset { min-width:0; }
     to { opacity:1; transform:translateY(0); }
   }
 }
-@media(max-width:720px){ .entry { grid-template-columns:1fr; gap:2rem; padding:2rem 0; } .toolbar { margin-top:2rem; } .intro p { margin:1rem 0; } }
+@media(max-width:720px){ .entry { grid-template-columns:1fr; gap:2rem; padding:2rem 0; } #login { order:-1; } .toolbar { margin-top:2rem; } .intro p { margin:1rem 0; } }
