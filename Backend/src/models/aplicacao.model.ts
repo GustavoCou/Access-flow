@@ -7,6 +7,7 @@ export class Aplicacao extends Model<InferAttributes<Aplicacao>, InferCreationAt
   declare id: CreationOptional<string>;
   declare nome: string;
   declare descricao: string;
+  declare ativo: boolean;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 
@@ -18,7 +19,8 @@ export function initAplicacao(db: Sequelize): void {
   Aplicacao.init({
     ...recordColumns(),
     nome: { type: DataTypes.STRING(100), allowNull: false },
-    descricao: { type: DataTypes.STRING(300), allowNull: false }
+    descricao: { type: DataTypes.STRING(300), allowNull: false },
+    ativo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }
   }, {
     sequelize: db,
     tableName: 'aplicacao',

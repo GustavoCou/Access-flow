@@ -3,8 +3,9 @@ import { QueryTypes, type QueryInterface } from 'sequelize';
 
 const colaboradores = [
   { role: 'Gestor', nome: 'Gestor Demo', username: 'gestor' },
+  { role: 'Gestor', nome: 'Gestor Demo2', username: 'gestor2' },
   { role: 'Colaborador', nome: 'Colaborador Demo', username: 'colaborador' },
-  { role: 'Colaborador2', nome: 'Colaborador2 Demo', username: 'colaborador2' },
+  { role: 'Colaborador', nome: 'Colaborador2 Demo', username: 'colaborador2' },
   { role: 'IT', nome: 'IT Demo', username: 'it' },
   { role: 'Administrador', nome: 'Administrador Demo', username: 'admin' }
 ];
@@ -65,8 +66,7 @@ export async function up(query: QueryInterface): Promise<void> {
         nome,
         username,
         password: criarHash(palavraPasse),
-        gestor_id: role === 'Colaborador' || role === 'Colaborador2' ? gestorId : null,
-        role_id: roles[0].id,
+        gestor_id: username === 'colaborador' ? 1 : username === 'colaborador2' ? 2 : null,        role_id: roles[0].id,
         ...datas
       }], { transaction });
 
