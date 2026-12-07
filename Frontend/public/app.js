@@ -22,6 +22,7 @@ async function api(path, method = "GET", body) {
       ? "Não foi possível confirmar a alteração. Atualize a lista para verificar o estado do pedido. Se o problema persistir, contacte a equipa responsável pela API."
       : "Não foi possível comunicar com a API. Verifique a ligação ao servidor e a configuração de acesso do navegador.");
   }
+  if (response.status === 204) return;
   const result = await response.json().catch(() => null);
   if (!response.ok || result === null) {
     const error = new Error(result?.error?.message || "A API está indisponível. Tente novamente.");
@@ -156,6 +157,10 @@ function confirmAction(card, actions, item, action) {
 }
 
 async function renderDesk(feedback = "") {
+  if (role() === "administrador") {
+    showAdmin(feedback);
+    return;
+  }
   const title = headings[role()];
   const current = page(title || "Área de trabalho");
   if (!title) {
@@ -176,6 +181,41 @@ async function renderDesk(feedback = "") {
   } catch (error) {
     if (current === screen) message([feedback, error.message].filter(Boolean).join(" "), true);
   }
+}
+
+function showAdmin(feedback) {
+  page("Apagar pedido");
+  message(feedback);
+  const form = element("form", "", "surface");
+  const label = element("label", "Número do pedido");
+  label.htmlFor = "delete-id";
+  const input = document.createElement("input");
+  input.id = label.htmlFor;
+  input.className = "form-control";
+  input.inputMode = "numeric";
+  input.pattern = "[1-9][0-9]{0,18}";
+  input.maxLength = 19;
+  input.required = true;
+  const submit = element("button", "Apagar pedido", "btn btn-danger mt-3");
+  form.append(label, input, submit);
+  byId("content").append(form);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const id = input.value;
+    if (!window.confirm("Apagar definitivamente o pedido #" + id + "?")) return;
+    input.disabled = submit.disabled = true;
+    message("A apagar o pedido #" + id + "…");
+    try {
+      await api("pedidos/" + encodeURIComponent(id), "DELETE", { colaboradorId: String(account.id) });
+      form.reset();
+      message("Pedido #" + id + " apagado.");
+    } catch (error) {
+      message(error.message, true);
+    } finally {
+      input.disabled = submit.disabled = false;
+      input.focus();
+    }
+  };
 }
 
 async function newRequest() {
