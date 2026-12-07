@@ -102,7 +102,7 @@ function dateLabel(label, raw) {
   return node;
 }
 
-function requestCard(item) {
+function requestCard(item, readOnly = false) {
   item = item || {};
   const status = item.estado?.nome || "Estado indisponível";
   const card = document.createElement("article");
@@ -129,6 +129,7 @@ function requestCard(item) {
     note.append(element("strong", status === "Rejeitado" ? "Motivo da rejeição" : "Justificação da decisão"), element("p", item.justificacao));
     card.append(note);
   }
+  if (readOnly) return card;
   const actions = element("div", "", "actions");
   if (role() === "gestor" && item.id && status === "Pendente") {
     actions.append(control("Aprovar", () => confirmAction(card, actions, item, "validar"), true),
@@ -187,8 +188,11 @@ function confirmAction(card, actions, item, action) {
     submit.textContent = "A registar…";
     message("A registar a decisão…");
     try {
-      await api("pedidos/" + encodeURIComponent(item.id) + "/" + action, "PATCH",
+      const updated = await api("pedidos/" + encodeURIComponent(item.id) + "/" + action, "PATCH",
         isRefusal ? { justificacao: reason.value.trim() } : undefined);
+      const labels = { validar: "Aprovado", recusar: "Rejeitado", concluir: "Concluído" };
+      rememberRequests([{ ...item, justificacao: updated?.justificacao ?? (isRefusal ? reason.value.trim() : null),
+        completedAt: updated?.completedAt, estado: { nome: labels[action] } }]);
       const states = { validar: "aprovado", recusar: "rejeitado", concluir: "concluído" };
       desk.inert = false;
       await renderDesk("Pedido #" + item.id + " " + states[action] + ".");
@@ -235,7 +239,72 @@ function addRequestSearch() {
   update();
 }
 
+function rememberRequests(rows) {
+  const key = userKey("observed-" + role());
+  const byId = new Map((read(key) || []).map(row => [String(row.id), row]));
+  for (const row of rows) {
+    if (row?.id) byId.set(String(row.id), row);
+  }
+  // A local storage limit must not turn a successful API decision into an error.
+  try { save(key, [...byId.values()]); }
+  catch { message("O navegador não conseguiu guardar o histórico desta sessão.", true); }
+}
+
+function renderViews(historyOpen) {
+  const views = byId("views");
+  views.replaceChildren();
+  views.hidden = !["gestor", "it"].includes(role());
+  if (views.hidden) return;
+  const historyTitle = role() === "gestor" ? "Histórico da equipa" : "Acessos por colaborador";
+  for (const [hash, title] of [["#pedidos", headings[role()]], ["#historico", historyTitle]]) {
+    const link = element("a", title);
+    link.href = hash;
+    if ((hash === "#historico") === historyOpen) link.setAttribute("aria-current", "page");
+    views.append(link);
+  }
+  return historyTitle;
+}
+
+function renderHistory() {
+  const manager = role() === "gestor";
+  page(renderViews(true));
+  const rows = read(userKey("observed-" + role())) || [];
+  const content = byId("content");
+  message(manager
+    ? "Pedidos da sua equipa consultados neste separador desde a entrada. O estado apresentado é o último observado."
+    : "Atribuições simuladas que confirmou neste separador desde a entrada. A API não disponibiliza o inventário global.");
+  if (!rows.length) {
+    content.append(element("p", manager ? "Ainda não consultou pedidos da equipa nesta sessão." : "Ainda não confirmou atribuições nesta sessão.", "surface empty-state"));
+    return;
+  }
+  if (manager) {
+    rows.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    content.append(...rows.map(row => requestCard(row, true)));
+    if (rows.length > 1) addRequestSearch();
+    return;
+  }
+  const people = new Map();
+  for (const row of rows) {
+    const person = row.colaborador;
+    if (!person?.id || row.estado?.nome !== "Concluído") continue;
+    const key = String(person.id);
+    if (!people.has(key)) people.set(key, { name: person.nome, apps: new Map() });
+    for (const app of applications(row)) {
+      if (app.id && app.nome) people.get(key).apps.set(String(app.id), app.nome);
+    }
+  }
+  for (const person of [...people.values()].sort((a,b) => String(a.name).localeCompare(String(b.name), "pt"))) {
+    const card = element("article", "", "request");
+    const list = element("ul", "", "mb-0");
+    const names = [...person.apps.values()].sort((a,b) => a.localeCompare(b, "pt"));
+    for (const name of names) list.append(element("li", name));
+    card.append(element("h2", person.name || "Pessoa indisponível"), list);
+    content.append(card);
+  }
+}
+
 async function renderDesk(feedback = "") {
+  renderViews(false);
   if (role() === "administrador") {
     showAdmin(feedback);
     return;
@@ -253,7 +322,8 @@ async function renderDesk(feedback = "") {
     const { data } = await listRequests();
     if (current !== screen) return;
     reconcile(data);
-    byId("content").replaceChildren(...data.map(requestCard));
+    if (role() === "gestor") rememberRequests(data);
+    byId("content").replaceChildren(...data.map(item => requestCard(item)));
     if (!data.length) {
       const empty = { colaborador: "Ainda não submeteu pedidos.", gestor: "Não tem pedidos pendentes para decidir.", it: "Não há pedidos aprovados a aguardar conclusão." };
       byId("content").append(element("p", empty[role()], "surface empty-state"));
@@ -498,6 +568,7 @@ function navigate(view) {
 function route() {
   if (!account || sending) return;
   if (location.hash === "#novo" && role() === "colaborador") newRequest();
+  else if (location.hash === "#historico" && ["gestor", "it"].includes(role())) renderHistory();
   else renderDesk();
 }
 
@@ -513,6 +584,7 @@ function enter() {
 window.addEventListener("hashchange", route);
 byId("logout").addEventListener("click", () => {
   save(userKey("draft"), null);
+  save(userKey("observed-" + role()), null);
   save("account", null);
   location.reload();
 });

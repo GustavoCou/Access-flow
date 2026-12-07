@@ -44,6 +44,10 @@ label,legend { font-size:1rem; font-weight:600; display:block; margin:1rem 0 .4r
 .request { box-shadow:0 2px 6px #173a3008; }
 .state { font-size:.85rem; font-weight:650; }
 .actions { gap:.6rem; }
+.view-links { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:1.75rem; border-bottom:1px solid #c6d3cd; }
+.view-links a { padding:.65rem .85rem; text-decoration:none; color:var(--ink); border-bottom:3px solid transparent; }
+.view-links a[aria-current="page"] { color:var(--accent); border-color:currentColor; font-weight:700; }
+.view-links:not([hidden]) + .toolbar { margin-top:1.25rem; }
 #notice:not(:empty) { margin-top:1rem; padding:.85rem 1rem; border-left:4px solid var(--accent); background:white; }
 #notice.error { border-color:#a33229; color:#82261f; }
 article { margin:.75rem 0; overflow-wrap:anywhere; }
