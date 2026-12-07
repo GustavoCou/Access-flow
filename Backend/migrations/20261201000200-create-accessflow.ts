@@ -12,7 +12,8 @@ export async function up(query: QueryInterface): Promise<void> {
   await query.createTable('aplicacao', {
     ...columns(),
     nome: { type: DataTypes.STRING(100), allowNull: false },
-    descricao: { type: DataTypes.STRING(300), allowNull: false }
+    descricao: { type: DataTypes.STRING(300), allowNull: false },
+    ativo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }
   });
 
   await query.createTable('roles', {

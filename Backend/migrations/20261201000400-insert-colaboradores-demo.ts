@@ -4,7 +4,7 @@ import { QueryTypes, type QueryInterface } from 'sequelize';
 const colaboradores = [
   { role: 'Gestor', nome: 'Gestor Demo', username: 'gestor' },
   { role: 'Colaborador', nome: 'Colaborador Demo', username: 'colaborador' },
-  { role: 'Colaborador2', nome: 'Colaborador2 Demo', username: 'colaborador2' },
+  { role: 'Colaborador', nome: 'Colaborador2 Demo', username: 'colaborador2' },
   { role: 'IT', nome: 'IT Demo', username: 'it' },
   { role: 'Administrador', nome: 'Administrador Demo', username: 'admin' }
 ];
