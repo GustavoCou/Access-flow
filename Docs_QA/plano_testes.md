@@ -101,4 +101,3 @@ Este plano define os testes a executar no **AccessFlow** para validar o funciona
 ## 6. Registo de Defeitos e Critérios de Conclusão
 * **Ferramentas:** Navegador (Chrome/Edge), Insomnia, Docker / MySQL e GitHub Issues.
 * **Defeitos:** Cada teste com estado **FALHOU** origina uma Issue no GitHub com passos para reproduzir, resultado esperado vs. obtido, captura de ecrã e gravidade (**Crítica, Alta, Média ou Baixa**).
-* **Conclusão:** Os testes ficam concluídos quando todos os casos **Críticos** e de prioridade **Alta** estiverem executados, o fluxo principal e o de recusa funcionarem sem bloqueios e os defeitos críticos/altos estiverem corrigidos e retestados.
