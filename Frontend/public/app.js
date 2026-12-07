@@ -123,7 +123,7 @@ function requestCard(item) {
   if (details.tagName === "DETAILS") details.append(element("summary", "Ver motivo do pedido"));
   else details.append(element("strong", "Motivo do pedido"));
   details.append(element("p", item.motivoPedido));
-  card.append(details);
+  if (item.motivoPedido) card.append(details);
   if (item.justificacao) {
     const note = element("div", "", "decision-note");
     note.append(element("strong", status === "Rejeitado" ? "Motivo da rejeição" : "Justificação da decisão"), element("p", item.justificacao));
@@ -168,6 +168,12 @@ function confirmAction(card, actions, item, action) {
   }
   form.append(buttons);
   card.append(form);
+  form.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !byId("desk").inert) {
+      event.preventDefault();
+      cancel.click();
+    }
+  });
   (isRefusal ? reason : submit).focus();
   form.onsubmit = async event => {
     event.preventDefault();
@@ -178,6 +184,7 @@ function confirmAction(card, actions, item, action) {
     }
     const desk = byId("desk");
     desk.inert = true;
+    submit.textContent = "A registar…";
     message("A registar a decisão…");
     try {
       await api("pedidos/" + encodeURIComponent(item.id) + "/" + action, "PATCH",
@@ -190,11 +197,42 @@ function confirmAction(card, actions, item, action) {
       if (error.status === 409 || error.status === 404) {
         await renderDesk(error.message);
       } else {
+        submit.textContent = titles[action];
         localError(form, error.message);
         submit.focus();
       }
     }
   };
+}
+
+function addRequestSearch() {
+  const content = byId("content");
+  const cards = Array.from(content.querySelectorAll("article"));
+  const search = element("input", "", "form-control");
+  search.id = "request-search";
+  search.type = "search";
+  search.placeholder = "Número, aplicação ou estado";
+  const label = element("label", "Procurar pedidos");
+  label.htmlFor = search.id;
+  const count = element("span", "", "meta");
+  count.setAttribute("role", "status");
+  const filter = element("div", "", "request-filter");
+  filter.append(label, search, count);
+  content.prepend(filter);
+  function normalize(value) {
+    return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+  function update() {
+    const term = normalize(search.value.trim());
+    let visible = 0;
+    for (const card of cards) {
+      card.hidden = !normalize(card.querySelector(".request-summary").textContent).includes(term);
+      if (!card.hidden) visible++;
+    }
+    count.textContent = visible === 0 ? "Sem resultados. Altere a pesquisa." : visible + (visible === 1 ? " pedido" : " pedidos");
+  }
+  search.addEventListener("input", update);
+  update();
 }
 
 async function renderDesk(feedback = "") {
@@ -216,7 +254,12 @@ async function renderDesk(feedback = "") {
     if (current !== screen) return;
     reconcile(data);
     byId("content").replaceChildren(...data.map(requestCard));
-    if (!data.length) byId("content").append(element("p", "Sem pedidos nesta lista.", "surface"));
+    if (!data.length) {
+      const empty = { colaborador: "Ainda não submeteu pedidos.", gestor: "Não tem pedidos pendentes para decidir.", it: "Não há pedidos aprovados a aguardar conclusão." };
+      byId("content").append(element("p", empty[role()], "surface empty-state"));
+    } else if (data.length > 1) {
+      addRequestSearch();
+    }
     message(feedback);
     if (role() === "colaborador") {
       if (read(userKey("pending"))) {
@@ -245,7 +288,10 @@ function showAdmin(feedback) {
   input.maxLength = 19;
   input.required = true;
   const submit = element("button", "Consultar antes de apagar", "btn btn-outline-danger mt-3");
-  form.append(label, input, submit);
+  const hint = element("p", "Confirme a pessoa e as aplicações antes de apagar. A eliminação é definitiva.", "field-hint");
+  hint.id = "delete-hint";
+  input.setAttribute("aria-describedby", hint.id);
+  form.append(label, input, hint, submit);
   byId("content").append(form);
   form.onsubmit = async event => {
     event.preventDefault();
@@ -362,7 +408,8 @@ async function newRequest() {
       }
     };
     const submit = element("button", "Submeter pedido", "btn btn-primary mt-3");
-    form.append(apps, label, reason, counter, reasonError, submit);
+    const draftHint = element("p", "O rascunho fica guardado neste separador até submeter ou sair.", "field-hint");
+    form.append(apps, label, reason, counter, reasonError, draftHint, submit);
     const draft = read(userKey("draft")) || { ids: [], reason: "" };
     reason.value = draft.reason;
     for (const check of apps.querySelectorAll("input")) check.checked = draft.ids.includes(check.value);
@@ -415,9 +462,16 @@ async function newRequest() {
   }
 }
 
+byId("reveal").addEventListener("click", event => {
+  const visible = byId("password").type === "password";
+  byId("password").type = visible ? "text" : "password";
+  event.currentTarget.setAttribute("aria-pressed", String(visible));
+  event.currentTarget.textContent = visible ? "Ocultar" : "Mostrar";
+});
+
 byId("login").addEventListener("submit", async event => {
   event.preventDefault();
-  const button = event.currentTarget.querySelector("button");
+  const button = event.currentTarget.querySelector(".btn-primary");
   button.disabled = true;
   message("A verificar as credenciais…");
   try {
