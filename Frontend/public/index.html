@@ -37,4 +37,16 @@
       <div id="content"></div>
     </section>
   </main>
+  <template id="catalog-form">
+    <details class="surface mb-3">
+      <summary class="fw-semibold">Criar aplicação</summary>
+      <form>
+        <label for="app-name">Nome da aplicação</label>
+        <input id="app-name" name="nome" class="form-control" maxlength="100" required>
+        <label for="app-description">Descrição</label>
+        <textarea id="app-description" name="descricao" class="form-control" rows="2" maxlength="300" required></textarea>
+        <button class="btn btn-primary mt-3">Criar aplicação</button>
+      </form>
+    </details>
+  </template>
 </body></html>
