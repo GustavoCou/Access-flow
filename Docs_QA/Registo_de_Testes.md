@@ -4,7 +4,6 @@
 - **Responsável:** Catarina Figueiredo
 - **Data de execução:** 09/12/2026
 - **Branches testadas:** Backend `gustavo` | Frontend `frontend`
-- **Commit do Frontend:** `8156459`
 - **Ambiente:** Local — Docker MySQL 8.4, Backend Node.js v26.14.0 e Frontend local
 - **Ferramentas:** Chrome DevTools, PowerShell (testes REST API) e Docker
 
