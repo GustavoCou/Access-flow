@@ -93,6 +93,8 @@ export async function listar(colaboradorId: string): Promise<Pedido[]> {
     case 'it':
       where.estadoId = (await obterEstado(estados.aprovado)).id;
       break;
+    case 'administrador':
+      break;
     default:
       throw new HttpError(403, 'PEDIDO_ROLE_FORBIDDEN', 'O teu perfil não tem acesso a esta listagem.');
   }
